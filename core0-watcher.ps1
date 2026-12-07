@@ -48,6 +48,11 @@ function Write-Log([string]$Message) {
     }
 }
 
+function Set-WatcherPriority {
+    $process = Get-Process -Id $PID -ErrorAction Stop
+    $process.PriorityClass = [Diagnostics.ProcessPriorityClass]::AboveNormal
+}
+
 function Get-CpuSetIds {
     [uint32]$needed = 0
     [void][Core0CpuSets]::GetSystemCpuSetInformation([IntPtr]::Zero, 0, [ref]$needed, [IntPtr]::Zero, 0)
@@ -173,7 +178,8 @@ if ($Once) {
     exit
 }
 
-Write-Log "Watcher started as $([Security.Principal.WindowsIdentity]::GetCurrent().Name) in session $((Get-Process -Id $PID).SessionId)."
+Set-WatcherPriority
+Write-Log "Watcher started as $([Security.Principal.WindowsIdentity]::GetCurrent().Name) in session $((Get-Process -Id $PID).SessionId) with AboveNormal priority."
 $heartbeat = New-HeartbeatStats ([DateTime]::UtcNow)
 while ($true) {
     $scanStart = [DateTime]::UtcNow

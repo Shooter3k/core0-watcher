@@ -16,6 +16,7 @@ After changing the CPU sets, a later sample showed core 0 load around 5%. This d
 - For each new process, calls `SetProcessDefaultCpuSets` with every CPU set **except** group 0, logical processors 0 and 1.
 - Keeps only an in-memory list of processes it has already checked, so each process is adjusted once and the list is rebuilt automatically if the watcher restarts.
 - Does not save previous CPU-set selections or any per-process state.
+- Runs at **AboveNormal** process priority so the scan is less likely to fall behind during system load. It can preempt Normal-priority work, and it does not guarantee a fixed scan delay.
 - Skips core OS processes: `Idle`, `System`, `Registry`, `Secure System`, `Memory Compression`, `smss`, `csrss`, `wininit`, `winlogon`, `services`, `lsass`, `LsaIso`.
 - Logs actions to `watcher.log` (rotated to `watcher.log.old` at 5 MB).
 - Every 10 seconds, logs an `ALIVE` line with the number of scans, the slowest scan (`maxScanMs`), and the longest time between the starts of two scans (`maxGapMs`). A missing `ALIVE` line or a large `maxGapMs` means the watcher was stalled.

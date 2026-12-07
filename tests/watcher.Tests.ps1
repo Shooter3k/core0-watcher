@@ -3,7 +3,7 @@ $tokens = $null
 $parseErrors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors.Count) { throw "Cannot parse $scriptPath" }
-foreach ($name in @('Write-Log', 'New-HeartbeatStats', 'Update-Heartbeat', 'Get-ProcessStartKey', 'Get-CpuSetIds', 'Set-ProcessCpuSets', 'Invoke-Apply')) {
+foreach ($name in @('Write-Log', 'Set-WatcherPriority', 'New-HeartbeatStats', 'Update-Heartbeat', 'Get-ProcessStartKey', 'Get-CpuSetIds', 'Set-ProcessCpuSets', 'Invoke-Apply')) {
     $definition = $ast.Find({
         param($node)
         $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
@@ -55,6 +55,17 @@ Describe 'Watcher process tracking' {
         $source = Get-Content -LiteralPath $scriptPath -Raw
         $source | Should Not Match 'process-state|Read-State|Save-State|Invoke-Restore|switch\]\$Remove'
         $ast.ParamBlock.Parameters.Name.VariablePath.UserPath | Should Be 'Once'
+    }
+}
+
+Describe 'Watcher priority' {
+    It 'sets the watcher process to AboveNormal priority' {
+        $script:watcherProcess = [pscustomobject]@{ PriorityClass = [Diagnostics.ProcessPriorityClass]::Normal }
+        Mock Get-Process { $script:watcherProcess }
+
+        Set-WatcherPriority
+
+        $watcherProcess.PriorityClass | Should Be ([Diagnostics.ProcessPriorityClass]::AboveNormal)
     }
 }
 
